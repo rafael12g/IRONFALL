@@ -184,11 +184,11 @@ export function blade(p: Actor, t = p.t) {
   const block = p.phase === "block";
   const lerp = (a: number, b: number) => a + (b - a) * blend;
   const hand = {
-    x: lerp(block ? 0.12 : 0.42, 0.2 + 0.25 * Math.sin(yaw)),
-    y: lerp(block ? 1.33 : 1.02, 1.22 + 0.33 * Math.sin(tilt)),
+    x: lerp(block ? 0.36 : 0.42, 0.2 + 0.25 * Math.sin(yaw)),
+    y: lerp(block ? 1.38 : 1.02, 1.22 + 0.33 * Math.sin(tilt)),
     z: -lerp(block ? 0.48 : 0.35, reach),
   };
-  yaw = lerp(block ? -0.92 : 0.28, yaw);
+  yaw = lerp(block ? -0.45 : 0.28, yaw);
   tilt = lerp(block ? 0.58 : 0.93, tilt);
   const dir = {
     x: Math.sin(yaw) * Math.cos(tilt),

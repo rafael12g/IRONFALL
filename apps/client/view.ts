@@ -83,7 +83,7 @@ export class View {
     mesh: at(
       this.scene,
       new T.Mesh(
-        new T.BoxGeometry(0.019, 0.019, 0.08),
+        new T.OctahedronGeometry(0.011),
         new T.MeshBasicMaterial({ color: 0xffb948 }),
       ),
     ),
@@ -259,12 +259,17 @@ export class View {
     }
     this.crowd.finish();
     for (const b of this.bits) {
-      b.mesh.visible = b.life > 0;
-      if (b.mesh.visible) {
+      if (b.life > 0) {
         b.life -= delta;
         b.v.y -= 12 * delta;
         b.mesh.position.addScaledVector(b.v, delta);
         b.mesh.lookAt(b.mesh.position.clone().add(b.v));
+        const distance = b.mesh.position.distanceTo(camera.position);
+        const size = Math.min(1, distance * 0.5, Math.max(0, b.life * 8));
+        b.mesh.scale.set(size, size, size * 4);
+        b.mesh.visible = distance > 0.4 && b.life > 0;
+      } else {
+        b.mesh.visible = false;
       }
     }
     this.weather.visible = rain;

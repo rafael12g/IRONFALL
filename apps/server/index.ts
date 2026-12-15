@@ -13,6 +13,7 @@ const mime: Record<string, string> = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
+  ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".jpg": "image/jpeg",
   ".png": "image/png",
