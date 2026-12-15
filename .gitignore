@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+installation-*/
+.qa/
+output/
+*.log
+assets/haven/
