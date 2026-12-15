@@ -1,0 +1,8 @@
+node_modules
+.git
+.qa
+installation-*
+output
+.env
+apps/client/dist
+*.bundle
