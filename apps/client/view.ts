@@ -12,7 +12,51 @@ import {
   type Profile,
   type State,
 } from "../../packages/shared/model.ts";
+// A shared instance buffer per geometry/material pair. The rig stays off-scene.
+class Crowd {
+  batches = new Map<string, T.InstancedMesh>();
+  frustum = new T.Frustum();
+  bounds = new T.Sphere(new V(), 3.4);
+  begin(camera: T.Camera) {
+    this.frustum.setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(
+        camera.projectionMatrix,
+        camera.matrixWorldInverse,
+      ),
+    );
+    for (const group of this.batches.values()) group.count = 0;
+  }
+  queue(scene: T.Scene, root: T.Group) {
+    this.bounds.center.copy(root.position);
+    this.bounds.center.y += 1;
+    if (!this.frustum.intersectsSphere(this.bounds)) return;
+    root.updateMatrixWorld();
+    root.traverseVisible((part) => {
+      if (!(part instanceof T.Mesh)) return;
+      const name = part.geometry.id + ":" + part.material.id;
+      let batch = this.batches.get(name);
+      if (!batch) {
+        // 16 seats and up to 15 bots, with at most two identical limbs each.
+        batch = new T.InstancedMesh(part.geometry, part.material, 64);
+        batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        batch.frustumCulled = false;
+        batch.count = 0;
+        batch.castShadow = batch.receiveShadow = true;
+        scene.add(batch);
+        this.batches.set(name, batch);
+      }
+      batch.setMatrixAt(batch.count++, part.matrixWorld);
+    });
+  }
+  finish() {
+    for (const group of this.batches.values()) {
+      group.visible = group.count > 0;
+      if (group.visible) group.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 export class View {
+  crowd = new Crowd();
   scene = new T.Scene();
   camera = new T.PerspectiveCamera(65, 1, 0.045, 130);
   renderer = new T.WebGLRenderer({
@@ -144,7 +188,7 @@ export class View {
       : [portrait];
     for (const [id, a] of actors)
       if (!list.some((p) => p.id === id)) {
-        scene.remove(a.model.root, a.shadow);
+        scene.remove(a.shadow);
         actors.delete(id);
       }
     if (cam && state) {
@@ -196,13 +240,14 @@ export class View {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.shake *= Math.exp(-delta * 15);
+    this.crowd.begin(camera);
     for (const p of list) {
       const key = [p.job, p.team, p.trim, p.crest].join();
       let a = actors.get(p.id);
       if (!a || a.key !== key) {
-        if (a) scene.remove(a.model.root, a.shadow);
+        if (a) scene.remove(a.shadow);
         const model = new Knight(p);
-        scene.add(model.root);
+
         const shadow = at(scene, new T.Mesh(this.disc, this.shade));
         shadow.rotation.x = -Math.PI / 2;
         a = { model, key, shadow };
@@ -210,7 +255,9 @@ export class View {
       }
       a.model.update(p, time, p.id === cam?.id && first && !!p.hp, !state);
       a.shadow.position.set(p.x, floor(p.x, p.z) + 0.044, p.z);
+      this.crowd.queue(scene, a.model.root);
     }
+    this.crowd.finish();
     for (const b of this.bits) {
       b.mesh.visible = b.life > 0;
       if (b.mesh.visible) {

@@ -24,15 +24,19 @@ import { blade } from "../../packages/combat/index.ts";
 
 const up = new V(0, 1, 0),
   palettes = [0xc09a56, 0xe3e1d3, 0x956348];
-const kit = new Map<string, ReturnType<typeof forge>>();
-function forge(p: Actor) {
-  const gold = pbr("plate", palettes[p.trim], 0.82),
-    plate = pbr("plate", p.job === 0 ? 0xc0c9d2 : 0x9ca6a8, 0.95),
+let template: ReturnType<typeof forge> | undefined;
+function forge() {
+  const finishes = palettes.map((h) => pbr("plate", h, 0.82));
+  const plates = [pbr("plate", 0xc0c9d2, 0.95), pbr("plate", 0x9ca6a8, 0.95)];
+  const dyes = [pbr("linen", 0x214f70), pbr("linen", 0x8c1b22)];
+  const emblems = [0, 1, 2].map((n) => heraldry(n, "#efca7f"));
+  const gold = finishes[0],
+    plate = plates[0],
     black = pbr("plate", 0x383338),
     mail = pbr("links", 0x999693, 1, 0.75),
     leather = pbr("linen", 0x452a21),
-    cloth = pbr("linen", p.team === 1 ? 0x214f70 : 0x8c1b22),
-    emblem = heraldry(p.crest, "#efca7f"),
+    cloth = dyes[0],
+    emblem = emblems[0],
     dark = solid(0x080606);
   const torso = new G(),
     head = new G(),
@@ -478,6 +482,10 @@ function forge(p: Actor) {
     -0.03,
   ).rotation.y = Math.PI;
   return {
+    finishes,
+    plates,
+    dyes,
+    emblems,
     torso: batch(torso),
     head: batch(head),
     skirt: batch(skirt),
@@ -651,9 +659,7 @@ export class Knight {
   tool = new G();
   equipped = -1;
   constructor(p: Actor) {
-    const key = [p.job, p.team, p.trim, p.crest].join();
-    if (!kit.has(key)) kit.set(key, forge(p));
-    const k = kit.get(key)!;
+    const k = (template ??= forge());
     this.root.add(this.body);
     this.head = at(this.body, k.head.clone(), 0, 1.717, 0);
     this.torso = at(this.body, k.torso.clone());
@@ -668,6 +674,15 @@ export class Knight {
       thigh: at(this.body, k.thigh.clone()),
       shin: at(this.body, k.shin.clone()),
     }));
+    this.root.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      if (o.material === k.finishes[0]) o.material = k.finishes[p.trim];
+      else if (o.material === k.plates[0])
+        o.material = k.plates[p.job === 0 ? 0 : 1];
+      else if (o.material === k.dyes[0])
+        o.material = k.dyes[p.team === 1 ? 0 : 1];
+      else if (o.material === k.emblems[0]) o.material = k.emblems[p.crest];
+    });
   }
   update(p: Actor, time: number, first = false, menu = false) {
     if (this.equipped !== p.weapon) {

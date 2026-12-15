@@ -930,7 +930,11 @@ function ui() {
       o.remove();
       tags.delete(id);
     }
-  for (const a of s.players) {
+  const positions: { x: number; y: number; width: number }[] = [];
+  const sorted = p
+    ? s.players.slice().sort((a, b) => dist(p, a) - dist(p, b))
+    : s.players;
+  for (const a of sorted) {
     let tag = tags.get(a.id);
     if (!tag) {
       tag = document.createElement("div");
@@ -950,15 +954,41 @@ function ui() {
       Math.abs(v.y) > 0.99;
     if (!tag.hidden) {
       tag.className = "team" + a.team;
-      tag.style.left = 50 + 50 * v.x + "%";
-      tag.style.top = 50 - 50 * v.y + "%";
-      tag.innerHTML =
+      const width = (a.name.length + (a.bot ? 7 : 1)) * 8 + 8;
+      const x = clamp(
+        innerWidth * (0.5 + 0.5 * v.x),
+        width / 2,
+        innerWidth - width / 2,
+      );
+      let y = innerHeight * (0.5 - 0.5 * v.y);
+      for (
+        let j = 0;
+        j < 4 &&
+        positions.some(
+          (o) =>
+            Math.abs(o.x - x) < (o.width + width) / 2 && Math.abs(o.y - y) < 23,
+        );
+        j++
+      )
+        y -= 24;
+      if (y < 24) {
+        tag.hidden = true;
+        continue;
+      }
+      positions.push({ x, y, width });
+      tag.style.left = x + "px";
+      tag.style.top = y + "px";
+      const label =
         (a.boss ? "♛ " : "") +
         (a.bot ? "[BOT] " : "") +
         esc(a.name) +
         '<i style="width:' +
         (100 * a.hp) / a.max +
         '%"></i>';
+      if (tag.dataset.value !== label) {
+        tag.innerHTML = label;
+        tag.dataset.value = label;
+      }
     }
   }
 }
